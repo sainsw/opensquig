@@ -5,7 +5,7 @@ import OpenSquigCore
 struct SavedState: Codable {
     var presets: [EQPreset] = [EQPreset(name: "Default")]
     var selectedPresetID: UUID?
-    var measurement: Measurement?
+    var measurement: HeadphoneMeasurement?
     var target: Target = .flat
     var targetAdjustments = TargetAdjustments()
     var importedTargets: [Target] = []
@@ -18,7 +18,7 @@ struct SavedState: Codable {
     init() {}
 
     init(
-        presets: [EQPreset], selectedPresetID: UUID?, measurement: Measurement?, target: Target,
+        presets: [EQPreset], selectedPresetID: UUID?, measurement: HeadphoneMeasurement?, target: Target,
         targetAdjustments: TargetAdjustments, importedTargets: [Target], graph: GraphSettings,
         autoEQ: AutoEQSettings, outputDeviceUID: String?, volumeDB: Double, weighting: LoudnessWeighting
     ) {
@@ -129,7 +129,7 @@ enum RemoteData {
         return HeadphoneDatabase.parseIndex(md)
     }
 
-    static func measurement(for entry: HeadphoneEntry) async throws -> Measurement {
+    static func measurement(for entry: HeadphoneEntry) async throws -> HeadphoneMeasurement {
         guard let url = entry.csvURL() else { throw URLError(.badURL) }
         let safe = entry.path.replacingOccurrences(of: "/", with: "_")
         let csv = try await text(from: url, cacheName: "m_\(safe).csv", maxAge: 30 * 24 * 3600)

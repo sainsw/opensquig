@@ -216,7 +216,7 @@ public enum AutoEQ {
 
     /// Fit each ear separately and tag the filters with their channel.
     public static func fitStereo(
-        measurement: Measurement, target: Curve, settings: AutoEQSettings = AutoEQSettings()
+        measurement: HeadphoneMeasurement, target: Curve, settings: AutoEQSettings = AutoEQSettings()
     ) -> AutoEQResult? {
         guard measurement.isStereo, let l = measurement.left, let r = measurement.right else {
             guard let avg = measurement.average else { return nil }

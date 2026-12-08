@@ -88,7 +88,7 @@ final class AutoEQTests: XCTestCase {
         let grid = Curve.logGrid()
         let l = Curve(frequencies: grid, values: grid.map { $0 < 100 ? -5 : 0 })
         let r = Curve(frequencies: grid, values: grid.map { $0 < 100 ? -2 : 0 })
-        let m = Measurement(name: "x", left: l, right: r)
+        let m = HeadphoneMeasurement(name: "x", left: l, right: r)
         let result = AutoEQ.fitStereo(measurement: m, target: .flat())!
         XCTAssertTrue(result.filters.contains { $0.channel == .left })
         XCTAssertTrue(result.filters.contains { $0.channel == .right })

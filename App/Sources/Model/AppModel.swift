@@ -33,7 +33,7 @@ final class AppModel {
 
     // MARK: Measurement and target
 
-    var measurement: Measurement? { didSet { persist() } }
+    var measurement: HeadphoneMeasurement? { didSet { persist() } }
     var target: Target { didSet { persist() } }
     var targetAdjustments: TargetAdjustments { didSet { persist() } }
     var importedTargets: [Target] { didSet { persist() } }

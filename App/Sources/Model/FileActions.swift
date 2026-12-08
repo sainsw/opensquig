@@ -53,7 +53,7 @@ enum FileActions {
         guard let url = open("Import Measurement") else { return }
         do {
             let curve = try CurveFile.parse(read(url), preferredColumn: "raw")
-            model.measurement = Measurement(name: url.deletingPathExtension().lastPathComponent, source: url.lastPathComponent, curve: curve)
+            model.measurement = HeadphoneMeasurement(name: url.deletingPathExtension().lastPathComponent, source: url.lastPathComponent, curve: curve)
         } catch { report(model, error) }
     }
 
@@ -67,7 +67,7 @@ enum FileActions {
             for suffix in [" L", " Left", "_L", "-L"] where name.hasSuffix(suffix) {
                 name = String(name.dropLast(suffix.count))
             }
-            model.measurement = Measurement(name: name, source: "\(leftURL.lastPathComponent) + \(rightURL.lastPathComponent)", left: l, right: r)
+            model.measurement = HeadphoneMeasurement(name: name, source: "\(leftURL.lastPathComponent) + \(rightURL.lastPathComponent)", left: l, right: r)
             model.graph.showLeftRight = true
         } catch { report(model, error) }
     }
@@ -126,6 +126,7 @@ enum FileActions {
         renderer.scale = 1
         guard let image = renderer.cgImage else { return }
         let rep = NSBitmapImageRep(cgImage: image)
-        do { try rep.representation(using: .png, properties: [:])?.write(to: url, options: .atomic) } catch { report(model, error) }
+        guard let png = rep.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) else { return }
+        do { try png.write(to: url, options: Data.WritingOptions.atomic) } catch { report(model, error) }
     }
 }

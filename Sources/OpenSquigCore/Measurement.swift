@@ -1,7 +1,7 @@
 import Foundation
 
 /// A headphone frequency response measurement, optionally per ear.
-public struct Measurement: Codable, Equatable, Identifiable, Sendable {
+public struct HeadphoneMeasurement: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
     /// Where it came from, e.g. "oratory1990 · GRAS 43AG-7" or a file name.

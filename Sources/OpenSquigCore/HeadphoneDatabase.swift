@@ -83,11 +83,11 @@ public enum HeadphoneDatabase {
     }
 
     /// Turn an AutoEq results CSV into a measurement (raw response + rig target).
-    public static func measurement(from csv: String, entry: HeadphoneEntry) throws -> Measurement {
+    public static func measurement(from csv: String, entry: HeadphoneEntry) throws -> HeadphoneMeasurement {
         let cols = try CurveFile.parseNamedColumns(csv, columns: ["raw", "target"])
         guard let raw = cols["raw"] else {
             throw CurveFile.ParseError(description: "CSV has no 'raw' column")
         }
-        return Measurement(name: entry.name, source: entry.subtitle, curve: raw, suggestedTarget: cols["target"])
+        return HeadphoneMeasurement(name: entry.name, source: entry.subtitle, curve: raw, suggestedTarget: cols["target"])
     }
 }
