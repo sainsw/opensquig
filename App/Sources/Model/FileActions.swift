@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// Open/save panels for import and export.
 @MainActor
 enum FileActions {
-    static let textTypes: [UTType] = [.plainText, .commaSeparatedText, .json, .data]
+    nonisolated static let textTypes: [UTType] = [.plainText, .commaSeparatedText, .json, .data]
 
     private static func open(_ title: String, types: [UTType] = textTypes) -> URL? {
         let panel = NSOpenPanel()

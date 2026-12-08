@@ -38,7 +38,10 @@ enum AudioDevices {
         var addr = address(selector)
         var result = value
         var size = UInt32(MemoryLayout<T>.size)
-        try check(AudioObjectGetPropertyData(object, &addr, 0, nil, &size, &result), "Read property")
+        let status = withUnsafeMutableBytes(of: &result) { buffer in
+            AudioObjectGetPropertyData(object, &addr, 0, nil, &size, buffer.baseAddress!)
+        }
+        try check(status, "Read property")
         return result
     }
 

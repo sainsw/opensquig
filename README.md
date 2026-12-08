@@ -1,5 +1,7 @@
 # OpenSquig
 
+[![CI](https://github.com/sainsw/opensquig/actions/workflows/ci.yml/badge.svg)](https://github.com/sainsw/opensquig/actions/workflows/ci.yml)
+
 **A free, open-source, native macOS headphone EQ.** See your headphones' frequency response against a target, fit a parametric EQ automatically, tweak it by ear, and apply it to all system audio.
 
 Built with Swift and SwiftUI. MIT licensed.
