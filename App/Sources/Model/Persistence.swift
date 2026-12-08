@@ -14,6 +14,46 @@ struct SavedState: Codable {
     var outputDeviceUID: String?
     var volumeDB: Double = 0
     var weighting: LoudnessWeighting = .k
+
+    init() {}
+
+    init(
+        presets: [EQPreset], selectedPresetID: UUID?, measurement: Measurement?, target: Target,
+        targetAdjustments: TargetAdjustments, importedTargets: [Target], graph: GraphSettings,
+        autoEQ: AutoEQSettings, outputDeviceUID: String?, volumeDB: Double, weighting: LoudnessWeighting
+    ) {
+        self.presets = presets
+        self.selectedPresetID = selectedPresetID
+        self.measurement = measurement
+        self.target = target
+        self.targetAdjustments = targetAdjustments
+        self.importedTargets = importedTargets
+        self.graph = graph
+        self.autoEQ = autoEQ
+        self.outputDeviceUID = outputDeviceUID
+        self.volumeDB = volumeDB
+        self.weighting = weighting
+    }
+
+    /// Field-by-field so a schema change in one setting never wipes the user's presets.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func field<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
+            ((try? c.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+        }
+        let d = SavedState()
+        presets = field(.presets, d.presets)
+        selectedPresetID = field(.selectedPresetID, d.selectedPresetID)
+        measurement = field(.measurement, d.measurement)
+        target = field(.target, d.target)
+        targetAdjustments = field(.targetAdjustments, d.targetAdjustments)
+        importedTargets = field(.importedTargets, d.importedTargets)
+        graph = field(.graph, d.graph)
+        autoEQ = field(.autoEQ, d.autoEQ)
+        outputDeviceUID = field(.outputDeviceUID, d.outputDeviceUID)
+        volumeDB = field(.volumeDB, d.volumeDB)
+        weighting = field(.weighting, d.weighting)
+    }
 }
 
 struct GraphSettings: Codable, Equatable {

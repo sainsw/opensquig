@@ -15,6 +15,8 @@ public struct AutoEQSettings: Codable, Equatable, Sendable {
     public var useShelves: Bool = true
     /// Pre-smooth the error curve, in 1/N octave.
     public var smoothing: Double = 12
+    /// Remove a filter if dropping it raises the RMS error by less than this (dB).
+    public var pruneThresholdDB: Double = 0.05
 
     public init() {}
 
@@ -139,40 +141,61 @@ public enum AutoEQ {
         }
 
         // Coordinate-descent refinement.
-        var steps = (logF: 0.1, gain: 1.0, logQ: 0.2)
-        var current = error(total())
-        for _ in 0..<60 {
-            var improved = false
-            for i in filters.indices {
-                let others = total(excluding: i)
-                func trial(_ candidate: EQFilter) -> Bool {
-                    let c = clamp(candidate)
-                    let r = response(c)
-                    let e = error(zip(others, r).map { $0 + $1 })
-                    if e < current - 1e-9 {
-                        filters[i] = c
-                        responses[i] = r
-                        current = e
-                        return true
+        func refine() {
+            var steps = (logF: 0.1, gain: 1.0, logQ: 0.2)
+            var current = error(total())
+            for _ in 0..<60 {
+                var improved = false
+                for i in filters.indices {
+                    let others = total(excluding: i)
+                    func trial(_ candidate: EQFilter) -> Bool {
+                        let c = clamp(candidate)
+                        let r = response(c)
+                        let e = error(zip(others, r).map { $0 + $1 })
+                        if e < current - 1e-9 {
+                            filters[i] = c
+                            responses[i] = r
+                            current = e
+                            return true
+                        }
+                        return false
                     }
-                    return false
+                    for sign in [1.0, -1.0] {
+                        var f = filters[i]; f.frequency *= pow(2, sign * steps.logF)
+                        if trial(f) { improved = true }
+                        f = filters[i]; f.gainDB += sign * steps.gain
+                        if trial(f) { improved = true }
+                        f = filters[i]; f.q *= pow(2, sign * steps.logQ)
+                        if trial(f) { improved = true }
+                    }
                 }
-                for sign in [1.0, -1.0] {
-                    var f = filters[i]; f.frequency *= pow(2, sign * steps.logF)
-                    if trial(f) { improved = true }
-                    f = filters[i]; f.gainDB += sign * steps.gain
-                    if trial(f) { improved = true }
-                    f = filters[i]; f.q *= pow(2, sign * steps.logQ)
-                    if trial(f) { improved = true }
+                if !improved {
+                    steps = (steps.logF / 2, steps.gain / 2, steps.logQ / 2)
+                    if steps.gain < 0.02 { break }
                 }
-            }
-            if !improved {
-                steps = (steps.logF / 2, steps.gain / 2, steps.logQ / 2)
-                if steps.gain < 0.02 { break }
             }
         }
+        refine()
 
-        // Drop filters that do nothing, round for presentation, sort by frequency.
+        // Prune filters whose removal barely changes the fit (overfitting, edge stacking).
+        var pruned = true
+        while pruned && filters.count > 1 {
+            pruned = false
+            let base = error(total()).squareRoot()
+            var cheapest: (index: Int, cost: Double)?
+            for i in filters.indices {
+                let cost = error(total(excluding: i)).squareRoot() - base
+                if cost < (cheapest?.cost ?? .infinity) { cheapest = (i, cost) }
+            }
+            if let c = cheapest, c.cost < settings.pruneThresholdDB {
+                filters.remove(at: c.index)
+                responses.remove(at: c.index)
+                pruned = true
+            }
+        }
+        refine()
+
+        // Round for presentation, sort by frequency.
         let rounded = filters
             .filter { abs($0.gainDB) >= 0.2 }
             .map { f -> EQFilter in
