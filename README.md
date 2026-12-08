@@ -41,7 +41,13 @@ open OpenSquig.xcodeproj   # then ⌘R
 
 The first time you turn on **System EQ**, macOS asks for *System Audio Recording* permission. If you denied it, enable OpenSquig under System Settings › Privacy & Security › Screen & System Audio Recording.
 
-Unsigned CI builds are attached to each [CI run](https://github.com/sainsw/opensquig/actions) as `OpenSquig-unsigned`. They're ad-hoc signed, so the first time you open one, right-click it and choose Open.
+## Nightly builds
+
+Every night at 03:17 UTC, if `main` has changed, CI publishes a build as the [**nightly** pre-release](https://github.com/sainsw/opensquig/releases/tag/nightly). The download link stays the same:
+
+https://github.com/sainsw/opensquig/releases/download/nightly/OpenSquig-nightly.zip
+
+Nightlies aren't signed or notarised yet. The first time you open one, right-click OpenSquig.app and choose **Open**, or run `xattr -dr com.apple.quarantine OpenSquig.app`.
 
 ## Project layout
 

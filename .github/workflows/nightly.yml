@@ -1,0 +1,112 @@
+name: Nightly
+
+# Builds main every night and publishes it as the rolling "nightly" pre-release.
+# Skips the build when main hasn't changed since the last nightly.
+on:
+  schedule:
+    - cron: "17 3 * * *" # 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if main hasn't changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Anything new?
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.diff.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          git fetch --tags --force
+          previous=$(git rev-parse -q --verify "refs/tags/nightly^{commit}" || true)
+          if [ "${{ inputs.force }}" = "true" ] || [ "$previous" != "$GITHUB_SHA" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No commits since the last nightly ($previous); skipping."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  nightly:
+    name: Build and publish nightly
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Core tests
+        run: swift test
+
+      - name: Version
+        id: version
+        run: |
+          date=$(date -u +%Y%m%d)
+          short=$(git rev-parse --short HEAD)
+          base=$(grep -E 'MARKETING_VERSION:' project.yml | sed -E 's/.*"(.*)".*/\1/')
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          echo "version=$base-nightly.$date" >> "$GITHUB_OUTPUT"
+
+      - name: Build app
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project OpenSquig.xcodeproj -scheme OpenSquig -configuration Release \
+            -derivedDataPath build \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build
+
+      - name: Package
+        run: |
+          mkdir dist
+          ditto -c -k --keepParent build/Build/Products/Release/OpenSquig.app dist/OpenSquig-nightly.zip
+          (cd dist && shasum -a 256 OpenSquig-nightly.zip > OpenSquig-nightly.zip.sha256)
+
+      - name: Release notes
+        run: |
+          git fetch --tags --force
+          previous=$(git rev-parse -q --verify "refs/tags/nightly^{commit}" || true)
+          {
+            echo "Automated build of \`main\` at ${{ steps.version.outputs.short }}. Version ${{ steps.version.outputs.version }}."
+            echo
+            echo "**Unsigned and not notarised.** After unzipping, right-click OpenSquig.app and choose **Open** the first time,"
+            echo "or run \`xattr -dr com.apple.quarantine OpenSquig.app\`. Requires macOS 14.2+."
+            echo
+            if [ -n "$previous" ]; then
+              echo "### Changes since the previous nightly"
+              git log --pretty='- %s (%h)' "$previous..HEAD"
+            else
+              echo "### Recent changes"
+              git log --pretty='- %s (%h)' -20
+            fi
+          } > notes.md
+          cat notes.md
+
+      - name: Publish rolling "nightly" pre-release
+        run: |
+          gh release delete nightly --yes --cleanup-tag || true
+          git push origin :refs/tags/nightly 2>/dev/null || true
+          gh release create nightly dist/OpenSquig-nightly.zip dist/OpenSquig-nightly.zip.sha256 \
+            --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "Nightly ${{ steps.version.outputs.date }} (${{ steps.version.outputs.short }})" \
+            --notes-file notes.md
