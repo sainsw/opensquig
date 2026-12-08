@@ -88,8 +88,10 @@ jobs:
           {
             echo "Automated build of \`main\` at ${{ steps.version.outputs.short }}. Version ${{ steps.version.outputs.version }}."
             echo
-            echo "**Unsigned and not notarised.** After unzipping, right-click OpenSquig.app and choose **Open** the first time,"
-            echo "or run \`xattr -dr com.apple.quarantine OpenSquig.app\`. Requires macOS 14.2+."
+            echo "**Unsigned and not notarised.** Requires macOS 14.2+. macOS blocks the first launch. To allow it:"
+            echo "- macOS 15+: open the app once, then System Settings › Privacy & Security › **Open Anyway**."
+            echo "- macOS 14: right-click OpenSquig.app › **Open**."
+            echo "- Any version: \`xattr -dr com.apple.quarantine OpenSquig.app\`"
             echo
             if [ -n "$previous" ]; then
               echo "### Changes since the previous nightly"

@@ -47,7 +47,13 @@ Every night at 03:17 UTC, if `main` has changed, CI publishes a build as the [**
 
 https://github.com/sainsw/opensquig/releases/download/nightly/OpenSquig-nightly.zip
 
-Nightlies aren't signed or notarised yet. The first time you open one, right-click OpenSquig.app and choose **Open**, or run `xattr -dr com.apple.quarantine OpenSquig.app`.
+Nightlies aren't signed or notarised yet, so macOS blocks the first launch. To allow it, use whichever applies:
+
+- **macOS 15 or later:** open the app once and dismiss the warning. Then go to System Settings › Privacy & Security, click **Open Anyway**, and enter your password.
+- **macOS 14:** right-click OpenSquig.app and choose **Open**.
+- **Any version:** run `xattr -dr com.apple.quarantine OpenSquig.app` in Terminal.
+
+Apps you build yourself in Xcode don't hit this, because they aren't quarantined.
 
 ## Project layout
 
